@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-translate="title">ECU Board CPK Analyzer</title>
+<script>
+window.onerror = function(message, source, lineno, colno, error) {
+  alert("JS Error: " + message + "\nLine: " + lineno + "\nSource: " + source);
+  return false;
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="dashboard">
+<div class="app">
+  <div class="header-controls" style="margin-bottom:20px;display:flex;justify-content:flex-end;gap:10px;">
+    <select id="langSelect" class="lang-select" onchange="changeLanguage(this.value)" aria-label="Select language" title="Select Language">
+      <option value="th">🇹🇭 ไทย</option>
+      <option value="en">🇺🇸 English</option>
+      <option value="jp">🇯🇵 日本語</option>
+    </select>
+    <button id="themeToggle" class="btn-primary" aria-label="Toggle dark/light mode" title="Toggle dark/light mode" onclick="toggleTheme()">🌙</button>
+  </div>
+
+  <section class="upload-section" id="uploadSection">
+    <div class="upload-box" id="dropZone">
+      <div class="upload-icon">📁</div>
+      <input type="file" id="fileInput" multiple accept=".csv,.xlsx,.xls" style="opacity:0;position:absolute;width:0;height:0;"/>
+      <button type="button" id="selectBtn" class="btn-primary" onclick="event.stopPropagation();document.getElementById('fileInput').click();return false;" data-translate="select_file">Select Files</button>
+    </div>
+    <div id="uploadStatus" class="upload-status"></div>
+  </section>
+
+  <section class="summary-section" id="summarySection">
+    <h2 data-translate="summary">📋 Summary</h2>
+    <div class="stats-grid" id="statsGrid"></div>
+  </section>
+
+  <div id="mainLayout">
+
+  <!-- LEFT : CPK TABLE -->
+  <section class="cpk-section" id="cpkSection">
+    <h2 data-translate="cpk_results">🔬 CP / CPK Results</h2>
+
+    <!-- Advanced Filter Panel -->
+    <div class="filter-panel" id="filterPanel">
+      <div class="filter-panel-header">
+        <h3 data-translate="filter_sort">🔍 Filter & Sort</h3>
+
+        <div class="filter-header-actions">
+          <span class="result-count" id="resultCount">0 Results</span>
+
+          <button class="btn-reset" id="btnReset" onclick="resetFilters()" data-translate="reset">
+            ↺ Reset
+          </button>
+
+          <button class="btn-export" id="btnExport" onclick="exportFiltered()" data-translate="export_csv">
+            📥 Export CSV
+          </button>
+
+          <button class="btn-export" id="btnExportAll" onclick="exportAll()" data-translate="export_excel">
+            📥 Export Excel (All)
+          </button>
+        </div>
+      </div>
+
+      <div class="filter-grid">
+
+        <div class="filter-group">
+          <label for="searchInput" data-translate="search_test">
+            🔎 Search Test Name
+          </label>
+
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Type to search..."
+            data-translate-placeholder="search_placeholder"
+            oninput="filterTable()"
+          >
+        </div>
+
+        <div class="filter-group">
+          <label for="sortSelect" data-translate="sort_by">
+            ⬆⬇ Sort By
+          </label>
+
+          <select id="sortSelect" onchange="filterTable()">
+            <option value="cpk-asc">CPK ↑ (Low → High)</option>
+            <option value="cpk-desc">CPK ↓ (High → Low)</option>
+            <option value="name-asc">Name A → Z</option>
+            <option value="name-desc">Name Z → A</option>
+            <option value="n-desc">N ↓</option>
+            <option value="n-asc">N ↑</option>
+            <option value="mean-asc">Mean ↑</option>
+            <option value="mean-desc">Mean ↓</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="judgeFilter" data-translate="judge_result">
+            ⚖ Inspection Result
+          </label>
+
+          <select id="judgeFilter" onchange="filterTable()">
+            <option value="all">All</option>
+            <option value="hasNG">Has NG Samples</option>
+            <option value="allOK">All OK</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div class="active-filters" id="activeFilters"></div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="cpkTable">
+
+        <thead>
+          <tr>
+            <th rowspan="2">Step</th>
+            <th rowspan="2">Test Name</th>
+            <th rowspan="2">Min</th>
+            <th rowspan="2">Max</th>
+            <th rowspan="2">Mean</th>
+            <th rowspan="2">Std Dev</th>
+            <th rowspan="2">LSL</th>
+            <th rowspan="2">USL</th>
+            <th rowspan="2">Cp</th>
+            <th rowspan="2">Cpk</th>
+            <th rowspan="2">Status</th>
+            <th rowspan="2" style="text-align:center;">NG Units</th>
+            <th rowspan="2" style="text-align:center;">Chart</th>
+          </tr>
+        </thead>
+
+        <tbody id="cpkBody"></tbody>
+
+      </table>
+    </div>
+  </section>
+
+  <!-- RIGHT : CHART -->
+  <section class="chart-section" id="chartSection">
+
+    <div class="chart-header">
+
+      <h2 id="chartTitle">Scatter Plot</h2>
+
+      <div class="chart-tabs">
+
+        <button
+          id="tabScatter"
+          class="chart-tab active"
+          onclick="switchChartMode('scatter')"
+        >
+          📈 Scatter
+        </button>
+
+        <button
+          id="tabHist"
+          class="chart-tab"
+          onclick="switchChartMode('histogram')"
+        >
+          📊 Histogram
+        </button>
+
+        <button
+          class="btn-chart btn-hist"
+          onclick="exportChartData()"
+        >
+          📥 Export Excel
+        </button>
+
+      </div>
+
+      <button
+        class="btn-close"
+        onclick="closeChart()"
+      >
+        ✕ Close
+      </button>
+
+    </div>
+
+    <div class="chart-info" id="chartInfo"></div>
+
+    <div class="chart-container">
+      <canvas id="scatterChart"></canvas>
+    </div>
+
+    <!-- Time-based Chart Section -->
+    <div class="chart-header" style="margin-top:20px;">
+      <h2 id="timeChartTitle">📈 Time-based Scatter Plot</h2>
+    </div>
+    <div class="chart-info" id="timeChartInfo"></div>
+    <div class="chart-container">
+      <canvas id="timeChart"></canvas>
+    </div>
+
+    <div id="sampleTable"></div>
+
+  </section>
+
+</div>
+
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
