@@ -27,14 +27,32 @@ window.onerror = function(message, source, lineno, colno, error) {
     <button id="themeToggle" class="btn-primary" aria-label="Toggle dark/light mode" title="Toggle dark/light mode" onclick="toggleTheme()">🌙</button>
   </div>
 
-  <section class="upload-section" id="uploadSection">
-    <div class="upload-box" id="dropZone">
-      <div class="upload-icon">📁</div>
-      <input type="file" id="fileInput" multiple accept=".csv,.xlsx,.xls" style="opacity:0;position:absolute;width:0;height:0;"/>
-      <button type="button" id="selectBtn" class="btn-primary" onclick="event.stopPropagation();document.getElementById('fileInput').click();return false;" data-translate="select_file">Select Files</button>
+  <!-- Page 1: Select Data -->
+  <section class="page-select-data" id="pageSelectData">
+    <div class="select-data-container">
+      <h1 data-translate="title">📊 ECU Board CPK Analyzer</h1>
+      <p class="select-data-subtitle">Jamesnewton</p>
+      
+      <section class="upload-section" id="uploadSection">
+        <div class="upload-box" id="dropZone">
+          <div class="upload-icon">📁</div>
+          <input type="file" id="fileInput" multiple accept=".csv,.xlsx,.xls" style="opacity:0;position:absolute;width:0;height:0;"/>
+          <button type="button" id="selectBtn" class="btn-primary" onclick="event.stopPropagation();document.getElementById('fileInput').click();return false;" data-translate="select_file">Select Files</button>
+        </div>
+        <div id="uploadStatus" class="upload-status"></div>
+      </section>
     </div>
-    <div id="uploadStatus" class="upload-status"></div>
   </section>
+
+  <!-- Page 2: Summary (hidden by default) -->
+  <section class="page-summary" id="pageSummary" style="display:none;">
+    <div class="summary-header">
+      <div class="summary-header-left">
+        <h1 data-translate="title">📊 ECU Board CPK Analyzer</h1>
+        <p class="select-data-subtitle">Jamesnewton</p>
+      </div>
+      <div id="summaryTesterName" style="color:#34d399;font-weight:600;padding:20px"></div>
+    </div>
 
   <section class="summary-section" id="summarySection">
     <h2 data-translate="summary">📋 Summary</h2>
@@ -205,6 +223,8 @@ window.onerror = function(message, source, lineno, colno, error) {
     </div>
 
     <div id="sampleTable"></div>
+
+  </section>
 
   </section>
 

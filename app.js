@@ -1,3 +1,24 @@
+// ===== PAGE NAVIGATION =====
+let currentData = null;
+
+function goToSummary() {
+  // Hide select data page
+  document.getElementById('pageSelectData').style.display = 'none';
+  
+  // Show summary page
+  document.getElementById('pageSummary').style.display = 'block';
+  
+  console.log('Navigated to Summary page with data:', currentData);
+}
+
+function checkLoadedData() {
+  // Always show Select Data page on load/refresh
+  document.getElementById('pageSelectData').style.display = 'flex';
+  document.getElementById('pageSummary').style.display = 'none';
+  
+  console.log('Initialized - showing Select Data page');
+}
+
 // ===== CSV Parser =====
 console.log("NEW SEARCH VERSION");
 function parseCSV(text) {
@@ -1084,6 +1105,9 @@ document.addEventListener('DOMContentLoaded', () => {
   console.log('DOM ready, initializing handlers');
   initTheme();
   changeLanguage(currentLang);
+  
+  // Check if there's previously loaded data and navigate accordingly
+  checkLoadedData();
 
   const dropZone = document.getElementById('dropZone');
   const fileInput = document.getElementById('fileInput');
@@ -1154,10 +1178,22 @@ function handleFiles(files) {
         const agg = processRecords(allRecords);
         showSummary(allRecords, agg);
         showCpkTable(agg);
+        
         const testerNames = allRecords.map(r => r['TesterName'] || r['Tester'] || r['Machine'] || '').filter(n => n);
         const uniqueTesterNames = [...new Set(testerNames)];
         const testerNameStr = uniqueTesterNames.length > 0 ? `TesterName: ${uniqueTesterNames.join(', ')}` : `✅ โหลดไฟล์สำเร็จ ${filesArray.length} ไฟล์ — วิเคราะห์ข้อมูลทั้งหมด ${allRecords.length} รายการ`;
         document.getElementById('uploadStatus').innerHTML = `<div style="text-align:center;color:#34d399;font-weight:600;padding:20px">${testerNameStr}</div>`;
+        
+        // Set tester name in summary page
+        const summaryTesterName = document.getElementById('summaryTesterName');
+        if (summaryTesterName && uniqueTesterNames.length > 0) {
+          summaryTesterName.textContent = `TesterName: ${uniqueTesterNames.join(', ')}`;
+        }
+        
+        // Navigate to summary page after successful load
+        setTimeout(() => {
+          goToSummary();
+        }, 500);
       }
     };
 
@@ -1172,10 +1208,22 @@ function handleFiles(files) {
           const agg = processRecords(allRecords);
           showSummary(allRecords, agg);
           showCpkTable(agg);
+          
           const testerNames = allRecords.map(r => r['TesterName'] || r['Tester'] || r['Machine'] || '').filter(n => n);
           const uniqueTesterNames = [...new Set(testerNames)];
           const testerNameStr = uniqueTesterNames.length > 0 ? `TesterName: ${uniqueTesterNames.join(', ')}` : `✅ โหลดไฟล์สำเร็จ ${filesArray.length} ไฟล์ — วิเคราะห์ข้อมูลทั้งหมด ${allRecords.length} รายการ`;
           document.getElementById('uploadStatus').innerHTML = `<div style="text-align:center;color:#34d399;font-weight:600;padding:20px">${testerNameStr}</div>`;
+          
+          // Set tester name in summary page
+          const summaryTesterName = document.getElementById('summaryTesterName');
+          if (summaryTesterName && uniqueTesterNames.length > 0) {
+            summaryTesterName.textContent = `TesterName: ${uniqueTesterNames.join(', ')}`;
+          }
+          
+          // Navigate to summary page after successful load
+          setTimeout(() => {
+            goToSummary();
+          }, 500);
         }
       }
     };
